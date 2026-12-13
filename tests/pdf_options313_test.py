@@ -1,0 +1,14 @@
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+root=Path(__file__).resolve().parent.parent;src=(root/'public/index.html').read_text()
+with sync_playwright() as pw:
+ b=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox','--disable-dev-shm-usage']);p=b.new_page(viewport={'width':1440,'height':900});errors=[];p.on('pageerror',lambda e:errors.append(str(e)));p.goto('about:blank');p.evaluate('''()=>{const m=new Map();Object.defineProperty(window,'localStorage',{configurable:true,value:{getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k)}});window.confirm=()=>true}''');p.set_content(src)
+ p.evaluate('''()=>{$('profileName').value='Vianca';createProfile();openImport();$('sample').click();$('saveExam').click();openPdf(selectedId)}''');assert p.locator('#pdfDialog').is_visible();n=0
+ for theme in ['cream','white','dark','rose','lavender','ocean','sepia','midnight','amoled','graphite','navy','espresso','burgundy','deepteal']:
+  p.evaluate('t=>{appearance=normalizeAppearance({...appearance,theme:t});applyAppearance()}',theme)
+  for width in [320,390,768,1440]:
+   p.set_viewport_size({'width':width,'height':900});p.locator('.pdf-paper313').scroll_into_view_if_needed();assert p.evaluate('''()=>{const box=$('pdfDialog').getBoundingClientRect(),g=document.querySelector('.pdf-paper-grid313'),rs=[...g.children].map(e=>e.getBoundingClientRect());return g.scrollWidth<=g.clientWidth+1&&rs.every(r=>r.left>=box.left&&r.right<=box.right&&r.height>=44)&&rs.every((r,i)=>rs.slice(i+1).every(s=>r.right<=s.left+1||s.right<=r.left+1||r.bottom<=s.top+1||s.bottom<=r.top+1))}'''),(theme,width);n+=1
+ print(f'PASS {n} theme and viewport combinations: no paper option overflow or overlap, all touch targets >=44px',flush=True)
+ p.evaluate('''()=>{appearance=normalizeAppearance({...appearance,theme:'cream'});applyAppearance()}''');p.set_viewport_size({'width':1440,'height':900});p.locator('.pdf-paper313').scroll_into_view_if_needed();p.screenshot(path=str(root.parent/'pdf-options-desktop.png'));p.set_viewport_size({'width':390,'height':844});p.locator('.pdf-paper313').scroll_into_view_if_needed();p.screenshot(path=str(root.parent/'pdf-options-mobile.png'))
+ p.locator('#pdfBlanks').uncheck();assert p.locator('#pdfBlankLength').is_disabled();assert p.locator('#pdfPrint').is_disabled();p.evaluate('pdfGenerate()');assert p.evaluate('pdfReady!==null');p.locator('#pdfBlanks').check();assert p.locator('#pdfBlankLength').is_enabled();p.locator('#pdfBlankLength').select_option('8');assert p.locator('#pdfPrint').is_disabled();p.evaluate('pdfGenerate()');assert p.evaluate('pdfReady!==null');print('PASS answer blanks toggle, length disabled/enabled and print preview invalidation',flush=True)
+ assert not errors,errors;b.close()

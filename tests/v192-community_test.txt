@@ -1,0 +1,7 @@
+PASS mandatory first-visit nickname and avatar UI; avatar saved with first sync
+PASS shared link waits for cloud data after onboarding; existing nickname avatar preserved
+PASS 24 ASCII presets, multiline whitespace, note posting, five-star rating and plain-text XSS safety
+PASS same nickname edits note and replaces rating rather than inflating average
+PASS other nickname sees notes but no edit/delete controls; aggregate one rating per nickname
+PASS delete note leaves rating and review data unchanged
+PASS 3 themes x 5 viewport widths, left sidebar / mobile collapsible board

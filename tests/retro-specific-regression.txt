@@ -1,0 +1,5 @@
+PASS whole card navigation after live search; exam overview management remains accessible
+PASS appearance accessible from overview and active review; font, size, spacing and reset retained; session backup available
+PASS profile utility controls accessible and dashboard remains compact
+PASS 3 themes × 4 sizes × dashboard, exam overview and active review; mobile 2-column cards and 44px choice targets
+PASS no uncaught JS errors

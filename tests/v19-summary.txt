@@ -1,0 +1,14 @@
+final-avatar_cloud_test: 10 passing test groups; exit 0
+final-avatar_test: 6 passing test groups; exit 0
+final-dashboard_test: 6 passing test groups; exit 0
+final-editor_cloud_test: 5 passing test groups; exit 0
+final-editor_test: 10 passing test groups; exit 0
+final-export_test: 9 passing test groups; exit 0
+final-local_test: 16 passing test groups; exit 0
+final-new_cloud_test: 27 passing test groups; exit 0
+final-new_local_test: 10 passing test groups; exit 0
+mastery_test: 7 passing test groups; exit 0
+mastery_cloud_test: 4 passing test groups; exit 0
+admin-plan: 1 passing test groups; exit 0
+Total passing groups: 111
+All test processes exited 0. Firebase rules, indexes, Hosting configuration byte-identical to v1.8C. Tests use simulated localStorage and mocked Firebase; live Firebase unverified.

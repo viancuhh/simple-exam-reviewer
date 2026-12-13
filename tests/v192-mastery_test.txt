@@ -1,0 +1,7 @@
+PASS wrong and guessed-correct both enter persistent queue, first pass independent
+PASS carry across batches including skip, without double scoring
+PASS cross-batch retry checkpoint reload and validation
+PASS full mastery, pending dashboard shortcut and original first-pass accuracy
+PASS new session starts empty; repeat mistakes tracked without erasing cumulative mastery
+PASS examination mode pending data concealed until batch evaluation
+PASS compact equal True/False fields, equal action buttons, long text expands, 3 themes × 4 widths

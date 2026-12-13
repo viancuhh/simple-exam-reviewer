@@ -1,0 +1,9 @@
+PASS 500-question two-column A4 PDF: 23 pages, all questions present, no answers, no overflow or blank pages
+PASS subset selection, duplicate range deduplication, shuffled questions and choices, correct end key, name/date fields
+PASS one column, sans serif, 14pt, 1.5 spacing, 20mm margins, inline answers and optional page numbering
+PASS invalid ranges and stale previews blocked from printing
+PASS user title rendered as literal text, no script injection
+PASS oversized multiline question and long unbroken choice preserved across 41 pages
+PASS printing uses current preview; export leaves library storage and original answer indices byte-for-byte unchanged
+PASS 15 theme/viewport combinations: responsive dialog, scaled white-paper preview, black print text
+PASS no uncaught JS errors; accepted v1.6.2 source unchanged

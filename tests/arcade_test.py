@@ -1,0 +1,26 @@
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+import json
+P=Path(__file__).resolve().parent; source=(P.parent/'public/index.html').read_text(); W=P.parent.parent
+with sync_playwright() as pw:
+ b=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox','--disable-dev-shm-usage']);p=b.new_page(viewport={'width':390,'height':844});errors=[];p.on('pageerror',lambda e:errors.append(str(e)))
+ def load(store={}):
+  p.goto('about:blank');p.evaluate('''obj=>{const m=new Map(Object.entries(obj));Object.defineProperty(window,'localStorage',{configurable:true,value:{getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k)}});window.confirm=()=>true;}''',store);p.set_content(source);assert not errors,errors
+ def ev(s,a=None):return p.evaluate(s,a) if a is not None else p.evaluate(s)
+ def ok(s):print('PASS',s,flush=True)
+ load();ev(r'''()=>{$('profileName').value='Vianca';createProfile();openImport();$('title').value='Arcade test';$('source').value=Array.from({length:8},(_,i)=>`${i+1}. Question ${i+1}?\nA. Answer ${i+1}\nB. Wrong ${i+1}\nANSWER: A`).join('\n\n');$('start').click();answer(1);next();renderLibrary();$('arcadeBtn').click()}''');assert ev('!$("arcade").hidden && $("library").hidden');assert ev('document.querySelectorAll(".arcade-game").length')==7;eid=ev('library.exams[0].id');pid=ev('activeProfileId');original=ev('localStorage.getItem(libraryKey)');ok('seven modes and navigation, academic checkpoint retained')
+ p.screenshot(path=str(W/'arcade-mobile.png'),full_page=True);p.set_viewport_size({'width':1440,'height':900});p.screenshot(path=str(W/'arcade-desktop.png'),full_page=True)
+ ev('id=>reviewerArcade.start("survival",id)',eid);ev('()=>{const a=reviewerArcade;for(let i=0;i<3;i++){a.answer(1);a.answer(1);a.next()}}');assert ev('reviewerArcade.run.done && reviewerArcade.run.lives===0 && reviewerArcade.run.wrong===3');assert ev('reviewerArcade.run.misses.length')==3;ok('survival three lives and duplicate-answer prevention')
+ ev('id=>reviewerArcade.start("streak",id)',eid);ev('()=>{const a=reviewerArcade;for(const i of [0,0,1,0,0,0,1,0]){a.answer(i);a.next()}}');assert ev('reviewerArcade.run.done && reviewerArcade.run.bestCombo===3');ok('streak resets after errors and records best combo')
+ ev('id=>reviewerArcade.start("speed",id,30)',eid);ev('reviewerArcade.answer(0);reviewerArcade.next();reviewerArcade.answer(1);reviewerArcade.next();reviewerArcade.run.deadline=Date.now()-1;reviewerArcade.answer(0)');assert ev('reviewerArcade.run.done && reviewerArcade.run.score===50 && reviewerArcade.run.correct===1');ok('speed points and expiry before answer')
+ ev('id=>reviewerArcade.start("boss",id)',eid);assert ev('reviewerArcade.run.questions.length>=3');ev('reviewerArcade.answer(1);reviewerArcade.next()');p.set_viewport_size({'width':390,'height':844});p.screenshot(path=str(W/'boss-mobile.png'),full_page=True);ev('()=>{const a=reviewerArcade;while(!a.run.done){a.answer(0);a.next()}}');assert ev('reviewerArcade.run.cleared.length===reviewerArcade.run.questions.length');ok('boss selects weak questions and retries to zero HP')
+ ev('id=>reviewerArcade.start("match",id)',eid);ev('()=>{const a=reviewerArcade,q=a.run.questions;a.pickQuestion(q[0].id);a.pickAnswer(q[1].id)}');assert ev('reviewerArcade.run.wrong===1 && reviewerArcade.run.matched.length===0');p.screenshot(path=str(W/'match-mobile.png'),full_page=True);ev('()=>{const a=reviewerArcade;for(const q of a.run.questions){a.pickQuestion(q.id);a.pickAnswer(q.id)}}');assert ev('reviewerArcade.run.done && reviewerArcade.run.matched.length===6');ok('matching rejects wrong pair and completes unique pairs')
+ assert ev('localStorage.getItem(libraryKey)')==original;arcade=ev('localStorage.getItem("vianca-arcade-v1")');assert len(json.loads(arcade)['profiles'][pid]['best'])==5;ok('all academic data byte-for-byte unchanged, five local records')
+ load({'offline-exam-reviewer-library-v3':original,'offline-exam-reviewer-active-profile-v1':pid,'vianca-arcade-v1':arcade});ev('$("arcadeBtn").click()');assert ev('$("arcade").textContent.includes("Best:")');ev('renderProfiles();$("profileName").value="Friend";createProfile();$("arcadeBtn").click()');assert not ev('$("arcade").textContent.includes("Best:")');ok('records persist after reload and are isolated by profile')
+ for theme in ['cream','white','dark']:
+  ev('t=>{appearance={...appearance,theme:t};applyAppearance()}',theme)
+  for w in [320,390,768,1440]:
+   p.set_viewport_size({'width':w,'height':844});ev('reviewerArcade.open()');assert ev('document.documentElement.scrollWidth<=innerWidth+1');assert ev('Array.from(document.querySelectorAll("#appNav>button")).every(b=>b.getBoundingClientRect().width>0)');
+   ev('id=>reviewerArcade.start("survival",id)',eid);assert ev('document.documentElement.scrollWidth<=innerWidth+1');assert ev('Array.from(document.querySelectorAll(".arcade-choices button")).every(b=>b.getBoundingClientRect().height>=44)');ev('reviewerArcade.answer(0);reviewerArcade.next()');ev('renderLibrary();reviewerArcade.open()');assert ev('reviewerArcade.run.at===1');
+   ev('id=>reviewerArcade.start("match",id)',eid);assert ev('document.documentElement.scrollWidth<=innerWidth+1');
+ ok('12 theme/viewport combinations, touch targets, return to in-memory run');assert not errors,errors;b.close()

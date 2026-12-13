@@ -1,0 +1,30 @@
+PASS automatic enrollment and migration: 4 x 500 questions, 4 sessions, local data unchanged
+PASS only aggregate rankings published; local import receipt becomes verified online
+PASS unchanged sync writes nothing and reuses existing exam content
+PASS friend uses same shared exam and distinct cloud review namespace
+PASS two independent profiles see group leaderboard summaries, not private sessions
+PASS dashboard leaderboard preview uses published same-exam rankings, preserves selected exam, and cached refresh does not write
+PASS recovery code retrieves same cloud profile, exams, and progress on a new browser
+PASS preferences synchronized individually; private credentials excluded from library data
+PASS personal checkpoint updates independently without writing exam content
+PASS concurrent offline edits detected; keep both creates a separate recoverable session
+PASS active session not replaced in memory by remote pull; safe navigation then resumes latest
+PASS owner rename and archive synchronize; existing review history remains intact
+PASS explicit session deletion propagates as a tombstone without deleting other user sessions
+PASS offline review writes locally, later sync uploads pending session
+PASS deleting last session removes its published ranking
+PASS ranking revision conflict rejected by simulated transaction
+PASS automatic initial enrollment via actual timer; no invite or connection dialog
+PASS existing v1.6 identity, recovery code, membership and sessions retained on automatic reload
+PASS authentication configuration failure preserves pending recovery code; retry completes without new profile
+PASS recover existing account from welcome before creating nickname
+PASS new device enters Vianca without recovery code; sessions, scores and appearance use the original cloud namespace
+PASS same nickname new session merges across devices and does not create a second leaderboard entry
+PASS legacy profile registers original UID without rewriting existing online record
+PASS same-nickname legacy remote and local sessions merged; divergent ID forked, deleted session excluded, old ranking removed, source retained
+PASS canonical nickname receives all merged data; repeated sync does not duplicate sessions
+PASS completed merge marker prevents stale legacy cloud data from resurrecting a deleted canonical session
+PASS mobile cloud dialog, no uncaught errors, v1.4 original unchanged
+Mock server write counts: {'exam': 6, 'session': 18, 'profile': 6, 'examRead': 28, 'ranking': 12}
+
+Exit status: 0

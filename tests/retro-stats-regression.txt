@@ -1,0 +1,10 @@
+PASS all seven import templates show exact detected and valid counts
+PASS malformed JSON, duplicate inline answer, unmatched key, and failed save correctly distinguished
+PASS TXT file count and actual local import receipt; no false online success
+PASS first-pass accuracy, confident mastery, guessed remediation and streak across batches
+PASS new shuffled sessions reset evidence; repeat sessions cannot inflate unique progress/mastery; full pass beats partial accuracy
+PASS exam-mode answers concealed before evaluation; complete exam score and streak recorded
+PASS new statistics and import counts fit 3 themes × 5 viewports × 2 screens
+PASS v1.5 migration leaves original data byte-for-byte intact and does not invent missing historical mastery/streak
+PASS storage failure receipt never reports successful save
+PASS no uncaught JS errors and v1.5 baseline unchanged

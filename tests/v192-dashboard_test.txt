@@ -1,0 +1,6 @@
+PASS first launch, profile entry, empty dashboard and navigation
+PASS 4 × 500 questions, case-insensitive live search, empty results, sort and non-mutating refresh
+PASS direct resume of exact session, focus mode, feedback kaomoji, bordered answer targets and exit
+PASS all navigation links functional and unsaved import draft protection retained
+PASS 3 themes × 6 viewports: dashboard and 5 additional screens, navigation target heights and breakpoint
+PASS dashboard viewing/search/sort/theme preview does not mutate saved library; no uncaught JS errors

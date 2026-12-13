@@ -1,0 +1,191 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function own(uid) { return signedIn() && request.auth.uid == uid; }
+    function member() { return signedIn() && exists(/databases/$(database)/documents/members/$(request.auth.uid)); }
+    // Nickname access is intentionally passwordless. An enrolled actor may bind
+    // to an existing nickname; binding is immutable and grants only that namespace.
+    function profileAccess(uid) {
+      return own(uid) || (member() && exists(/databases/$(database)/documents/nicknameBindings/$(request.auth.uid))
+        && get(/databases/$(database)/documents/nicknameBindings/$(request.auth.uid)).data.uid == uid);
+    }
+    function nicknameKey(key) { return key is string && key.matches('^[a-f0-9]{64}$'); }
+    match /nicknameIndex/{key} {
+      allow get: if member() && nicknameKey(key);
+      allow create: if member() && nicknameKey(key) && shape(['uid']) && own(request.resource.data.uid)
+        && notDeleted(request.resource.data.uid)
+        && (getAfter(/databases/$(database)/documents/nicknameBindings/$(request.auth.uid)).data.key == key
+          || (exists(/databases/$(database)/documents/profiles/$(request.auth.uid))
+            && get(/databases/$(database)/documents/nicknameBindings/$(request.auth.uid)).data.uid == request.auth.uid
+            && !get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.deleted));
+      allow list, update, delete: if false;
+    }
+    match /nicknameBindings/{actor} {
+      allow get: if own(actor) && member();
+      allow create: if own(actor) && member() && shape(['key','uid']) && nicknameKey(request.resource.data.key)
+        && request.resource.data.uid is string && notDeleted(request.resource.data.uid) && notDeleted(actor)
+        && getAfter(/databases/$(database)/documents/nicknameIndex/$(request.resource.data.key)).data.uid == request.resource.data.uid;
+      allow list, update, delete: if false;
+    }
+    function notDeleted(uid) { return !exists(/databases/$(database)/documents/deletedProfiles/$(uid)); }
+    function notMerged(uid) { return notDeleted(uid) && !exists(/databases/$(database)/documents/nicknameMerges/$(uid)); }
+    match /deletedProfiles/{uid} { allow read, write: if false; }
+    function mergeTarget(actor) {
+      return get(/databases/$(database)/documents/nicknameBindings/$(actor)).data.uid;
+    }
+    match /nicknameMerges/{actor} {
+      allow get: if own(actor) && member();
+      allow create: if own(actor) && member() && shape(['uid','key'])
+        && request.resource.data.uid != actor && request.resource.data.uid == mergeTarget(actor)
+        && request.resource.data.key == get(/databases/$(database)/documents/nicknameBindings/$(actor)).data.key;
+      allow list, update, delete: if false;
+      match /receipts/{receipt} {
+        allow get: if own(actor) && member();
+        allow create: if own(actor) && member() && nicknameKey(receipt) && shape(['id'])
+          && safeId(request.resource.data.id) && mergeTarget(actor) != actor;
+        allow list, update, delete: if false;
+      }
+    }
+    function shape(keys) { return request.resource.data.keys().hasAll(keys) && request.resource.data.keys().hasOnly(keys); }
+    function safeId(id) { return id.matches('^[A-Za-z0-9_-]{1,120}$'); }
+    function validRecord() {
+      return shape(['rev','payload','deleted']) && request.resource.data.rev is int
+        && request.resource.data.rev > 0 && request.resource.data.payload is string
+        && request.resource.data.payload.size() <= 800000 && request.resource.data.deleted is bool;
+    }
+    function validExam() {
+      return shape(['title','archived','owner','rev','parts','contentHash'])
+        && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 1000
+        && request.resource.data.archived is bool && request.resource.data.owner is string
+        && request.resource.data.rev is int && request.resource.data.rev > 0
+        && request.resource.data.parts is int && request.resource.data.parts >= 1 && request.resource.data.parts <= 6
+        && request.resource.data.contentHash is string && request.resource.data.contentHash.matches('^[a-f0-9]{64}$');
+    }
+    match /invites/{code} { allow read, write: if false; }
+    match /members/{uid} {
+      allow get: if own(uid);
+      // Open enrollment: any authenticated user can join this one shared library.
+      // Existing invite-based member records remain valid; clients cannot change memberships.
+      allow create: if own(uid) && shape(['open']) && request.resource.data.open == true;
+      allow list, update, delete: if false;
+    }
+    match /exams/{id} {
+      allow read: if member();
+      allow create: if member() && safeId(id) && validExam() && profileAccess(request.resource.data.owner) && notDeleted(request.resource.data.owner) && request.resource.data.rev == 1;
+      allow update: if member() && profileAccess(resource.data.owner) && notDeleted(resource.data.owner) && validExam()
+        && request.resource.data.rev == resource.data.rev + 1
+        && (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title','archived','rev'])
+          || (own(resource.data.owner) && request.resource.data.owner != resource.data.owner
+            && request.resource.data.owner == mergeTarget(resource.data.owner)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['owner','rev'])));
+      allow delete: if false;
+      match /parts/{part} {
+        allow read: if member();
+        allow create: if member() && safeId(id) && part.matches('^[0-5]$')
+          && !exists(/databases/$(database)/documents/exams/$(id))
+          && profileAccess(getAfter(/databases/$(database)/documents/exams/$(id)).data.owner)
+          && shape(['text']) && request.resource.data.text is string && request.resource.data.text.size() <= 800000;
+        allow update, delete: if false;
+      }
+    }
+    match /profiles/{uid} {
+      allow get: if profileAccess(uid) && member();
+      allow create: if profileAccess(uid) && member() && notMerged(uid) && validRecord() && request.resource.data.rev == 1 && !request.resource.data.deleted;
+      allow update: if profileAccess(uid) && member() && notMerged(uid) && validRecord() && request.resource.data.rev == resource.data.rev + 1 && !request.resource.data.deleted;
+      allow delete: if false;
+      match /sessions/{id} {
+        allow read: if profileAccess(uid) && member() && notDeleted(uid);
+        allow create: if profileAccess(uid) && member() && notMerged(uid) && safeId(id) && validRecord() && request.resource.data.rev == 1;
+        allow update: if profileAccess(uid) && member() && notMerged(uid) && validRecord() && request.resource.data.rev == resource.data.rev + 1;
+        allow delete: if false;
+      }
+    }
+    // Group-visible aggregate metrics only. Session documents are scoped to the selected nickname binding (not private from someone using that nickname).
+    match /leaderboards/{examId}/entries/{uid} {
+      function validRanking() {
+        let d = request.resource.data;
+        return d.keys().hasAll(['name','contentHash','total','reviewed','mastered','firstCorrect','firstTotal','streak','examCorrect','examTotal','rev']) && d.keys().hasOnly(['name','contentHash','total','reviewed','mastered','firstCorrect','firstTotal','streak','examCorrect','examTotal','rev','avatar'])
+          && (!('avatar' in d) || (d.avatar is map && d.avatar.keys().hasAll(['face','color']) && d.avatar.keys().hasOnly(['face','color']) && d.avatar.face is string && d.avatar.face.size() > 0 && d.avatar.face.size() <= 128 && d.avatar.color in ['sage','peach','lavender','blue','cream','pink']))
+          && d.name is string && d.name.size() > 0 && d.name.size() <= 40
+          && d.contentHash is string && d.contentHash.matches('^[a-f0-9]{64}$')
+          && d.contentHash == get(/databases/$(database)/documents/exams/$(examId)).data.contentHash
+          && d.total is int && d.total > 0 && d.total <= 200000
+          && d.reviewed is int && d.reviewed >= 0 && d.reviewed <= d.total
+          && d.mastered is int && d.mastered >= 0 && d.mastered <= d.reviewed
+          && d.firstTotal is int && d.firstTotal >= 0 && d.firstTotal <= d.reviewed
+          && d.firstCorrect is int && d.firstCorrect >= 0 && d.firstCorrect <= d.firstTotal
+          && d.streak is int && d.streak >= 0 && d.streak <= d.reviewed
+          && d.examCorrect is int && d.examTotal is int
+          && ((d.examTotal == 0 && d.examCorrect == -1) || (d.examTotal == d.total && d.reviewed == d.total && d.examCorrect >= 0 && d.examCorrect <= d.total))
+          && d.rev is int && d.rev > 0;
+      }
+      allow read: if member();
+      allow create: if member() && profileAccess(uid) && notMerged(uid) && safeId(examId) && validRanking() && request.resource.data.rev == 1;
+      allow update: if member() && profileAccess(uid) && notMerged(uid) && safeId(examId) && validRanking() && request.resource.data.rev == resource.data.rev + 1;
+      allow delete: if member() && profileAccess(uid);
+    }
+    // Community guestbook: public to members, mutations scoped to the canonical nickname.
+    function communityActor(uid) { return member() && profileAccess(uid) && notMerged(uid); }
+    function validBoardAvatar(a) {
+      return a is map && a.keys().hasAll(['face','color']) && a.keys().hasOnly(['face','color'])
+        && a.face is string && a.face.size() > 0 && a.face.size() <= 128
+        && a.color in ['sage','peach','lavender','blue','cream','pink'];
+    }
+    match /publicProfiles/{uid} {
+      allow get: if member();
+      allow list, delete: if false;
+      allow create, update: if member() && profileAccess(uid) && notMerged(uid)
+        && shape(['uid','rev','name','avatar']) && request.resource.data.uid == uid
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 40
+        && request.resource.data.rev is int && request.resource.data.rev > 0
+        && get(/databases/$(database)/documents/profiles/$(uid)).data.rev == request.resource.data.rev
+        && validBoardAvatar(request.resource.data.avatar)
+        && (!exists(/databases/$(database)/documents/publicProfiles/$(uid)) || request.resource.data.rev >= resource.data.rev);
+    }
+    match /publicAvatars/{key} {
+      allow get: if member() && nicknameKey(key);
+      allow list, delete: if false;
+      allow create, update: if member() && nicknameKey(key) && shape(['uid','rev','avatar'])
+        && request.resource.data.uid is string && profileAccess(request.resource.data.uid)
+        && notMerged(request.resource.data.uid)
+        && get(/databases/$(database)/documents/nicknameIndex/$(key)).data.uid == request.resource.data.uid
+        && request.resource.data.rev is int && request.resource.data.rev > 0
+        && get(/databases/$(database)/documents/profiles/$(request.resource.data.uid)).data.rev == request.resource.data.rev
+        && validBoardAvatar(request.resource.data.avatar)
+        && (!exists(/databases/$(database)/documents/publicAvatars/$(key)) || request.resource.data.rev >= resource.data.rev);
+    }
+    match /bulletinCooldown/{uid} {
+      allow get: if communityActor(uid);
+      allow create, update: if communityActor(uid) && shape(['at','noteId'])
+        && request.resource.data.at == request.time && safeId(request.resource.data.noteId)
+        && (!exists(/databases/$(database)/documents/bulletinCooldown/$(uid)) || request.time >= resource.data.at + duration.value(15, 's'))
+        && getAfter(/databases/$(database)/documents/bulletinNotes/$(request.resource.data.noteId)).data.owner == uid
+        && getAfter(/databases/$(database)/documents/bulletinNotes/$(request.resource.data.noteId)).data.createdAt == request.time;
+      allow list, delete: if false;
+    }
+    match /bulletinNotes/{id} {
+      allow read: if member();
+      allow create: if safeId(id) && shape(['owner','name','avatar','text','createdAt','editedAt'])
+        && communityActor(request.resource.data.owner) && request.resource.data.name is string
+        && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 40
+        && validBoardAvatar(request.resource.data.avatar) && request.resource.data.text is string
+        && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 4000
+        && request.resource.data.createdAt == request.time && request.resource.data.editedAt == null
+        && getAfter(/databases/$(database)/documents/bulletinCooldown/$(request.resource.data.owner)).data.noteId == id
+        && getAfter(/databases/$(database)/documents/bulletinCooldown/$(request.resource.data.owner)).data.at == request.time;
+      allow update: if communityActor(resource.data.owner) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text','editedAt'])
+        && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 4000
+        && request.resource.data.editedAt == request.time;
+      allow delete: if communityActor(resource.data.owner);
+    }
+    match /bulletinRatings/{uid} {
+      allow read: if member();
+      allow create, update: if communityActor(uid) && shape(['rating','updatedAt'])
+        && request.resource.data.rating is int && request.resource.data.rating >= 1 && request.resource.data.rating <= 5
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if communityActor(uid);
+    }
+    match /{document=**} { allow read, write: if false; }
+  }
+}

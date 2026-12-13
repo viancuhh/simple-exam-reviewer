@@ -1,0 +1,16 @@
+// Unit-level worker lifecycle and fetch tests. Real browser PWA test is separate.
+const fs=require('fs'),vm=require('vm'),assert=require('assert/strict'),path=require('path');
+const root=path.resolve(__dirname,'../public'),origin='https://reviewer.example';
+const handlers={},stores=new Map();let offline=false,claimed=false,missing=null,waitingSkipped=false;
+const normalize=p=>new URL(typeof p==='string'?p:p.url,origin).href;
+const caches={async open(n){if(!stores.has(n))stores.set(n,new Map());const m=stores.get(n);return {async put(p,r){m.set(normalize(p),r.clone())},async match(p){return m.get(normalize(p))?.clone()},async keys(){return [...m.keys()]}}},async match(p,o){return (await this.open(o.cacheName)).match(p)},async keys(){return [...stores.keys()]},async delete(n){return stores.delete(n)}};
+async function fetcher(p){const pathname=new URL(normalize(p)).pathname;if(offline)throw Error('offline');if(pathname===missing)return new Response('missing',{status:404});const file=path.join(root,pathname);const data=fs.readFileSync(file);return new Response(data,{headers:{'Content-Type':pathname.endsWith('.png')?'image/png':pathname.endsWith('.webmanifest')?'application/manifest+json':'text/html'}})}
+const self={location:{origin},async skipWaiting(){waitingSkipped=true},clients:{async claim(){claimed=true}},addEventListener(n,f){handlers[n]=f}};
+vm.runInNewContext(fs.readFileSync(path.join(root,'sw.js'),'utf8'),{self,caches,fetch:fetcher,URL,Promise,Error});
+async function lifecycle(n){let p;handlers[n]({waitUntil(x){p=x}});await p;}
+function request(url,mode='navigate',method='GET'){let p;handlers.fetch({request:{url:new URL(url,origin).href,method,mode},respondWith(x){p=x}});return p;}
+(async()=>{missing='/icons/icon-192.png';await assert.rejects(lifecycle('install'));assert.equal(stores.size,0);assert(!waitingSkipped);missing=null;await lifecycle('install');const cache=await caches.open('vianca-reviewer-shell-3.0');assert.equal((await cache.keys()).length,6);assert(waitingSkipped);console.log('PASS incomplete install rejected; six validated shell assets cached');
+await caches.open('vianca-reviewer-shell-1.9');await caches.open('unrelated-cache');await lifecycle('activate');assert(claimed);assert(!stores.has('vianca-reviewer-shell-1.9'));assert(stores.has('unrelated-cache'));console.log('PASS activation deletes only old reviewer shell caches');
+offline=true;const html=await(await request('/?exam=abc')).text();assert(html.includes('name="reviewer-release" content="3.0"'));assert((await request('/index.html')).ok);assert((await request('/manifest.webmanifest','cors')).ok);assert((await request('/icons/icon-512.png','no-cors')).ok);console.log('PASS offline root, shared-link query, index, manifest and icon routing');
+assert.equal(request('https://firestore.googleapis.com/v1/projects/test','cors'),undefined);assert.equal(request('https://identitytoolkit.googleapis.com/v1/accounts','cors','POST'),undefined);assert.equal(request('/other-data.json','cors'),undefined);assert.equal(request('/','navigate','POST'),undefined);console.log('PASS Firebase, unknown same-origin data and POST requests are not intercepted');
+})().catch(e=>{console.error(e);process.exitCode=1});

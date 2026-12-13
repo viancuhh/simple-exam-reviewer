@@ -1,0 +1,4 @@
+PASS cross-batch retry and checkpoint uploaded using existing cloud schema
+PASS same nickname resumes cross-batch remediation on new browser
+PASS mastery and first-pass scores synchronize back without duplicate scoring
+PASS unchanged progress does not create redundant cloud writes

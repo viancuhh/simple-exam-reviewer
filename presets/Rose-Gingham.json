@@ -1,0 +1,15 @@
+{
+  "format": "reviewer-appearance-preset",
+  "version": 1,
+  "style": {
+    "theme": "cream",
+    "font": "serif",
+    "size": 16,
+    "spacing": "compact",
+    "accent": "custom",
+    "customAccent": "#fc99bb",
+    "outerColor": "#a18392",
+    "pattern": "gingham",
+    "density": "comfortable"
+  }
+}

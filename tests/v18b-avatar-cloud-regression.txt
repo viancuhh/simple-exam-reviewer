@@ -1,0 +1,10 @@
+PASS automatic enrollment and migration: 4 x 500 questions, 4 sessions, local data unchanged
+PASS only aggregate rankings published; local import receipt becomes verified online
+PASS unchanged sync writes nothing and reuses existing exam content
+PASS friend uses same shared exam and distinct cloud review namespace
+PASS two independent profiles see group leaderboard summaries, not private sessions
+PASS dashboard leaderboard preview uses published same-exam rankings, preserves selected exam, and cached refresh does not write
+PASS recovery code retrieves same cloud profile, exams, and progress on a new browser
+PASS custom avatar synced across same-nickname devices and published with ranking
+PASS friend sees published avatar on both ranking views; own avatar unchanged
+PASS unchanged avatar sync causes no writes

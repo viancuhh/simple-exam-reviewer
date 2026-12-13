@@ -1,0 +1,6 @@
+PASS preset avatar, background, header and stored profile appearance
+PASS invalid face rejected, cancel unchanged, custom face saved
+PASS appearance change and reset preserve avatar
+PASS separate profile avatars; switching leaves library unchanged
+PASS three themes and four viewports, accessible 44px preset controls
+PASS no uncaught JavaScript errors

@@ -1,0 +1,12 @@
+PASS 500-question editor, pagination and search
+PASS individual edit and answer correction isolated in draft
+PASS add question, flexible choices, duplicate validation
+PASS duplicate, reorder, bulk export and delete
+PASS publish immutable revision, old questions and session byte-equivalent
+PASS old checkpoint resumes, fresh review uses revised correct answer
+PASS discard confirmation protects draft
+PASS non-owner publishes copy without altering source
+PASS empty exam rejected
+PASS all themes and four responsive widths
+
+Exit status: 0

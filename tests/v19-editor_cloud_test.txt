@@ -1,0 +1,7 @@
+PASS new immutable cloud edition uploaded; predecessor archived without changing questions
+PASS friend receives revision and resumes old attempt with original content
+PASS same nickname downloads old session and revision metadata
+PASS non-owner revised copy does not archive existing shared edition
+PASS failed replacement upload never archives online predecessor; retry succeeds
+
+Exit status: 0

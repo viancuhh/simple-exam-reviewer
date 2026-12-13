@@ -1,0 +1,3 @@
+PASS admin migration planner: normalized groups, canonical IDs, exact deduplication, deterministic conflict forks, tombstone safety
+
+Exit status: 0

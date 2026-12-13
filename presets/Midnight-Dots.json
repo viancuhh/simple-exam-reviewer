@@ -1,0 +1,14 @@
+{
+  "format": "reviewer-appearance-preset",
+  "version": 1,
+  "style": {
+    "theme": "navy",
+    "font": "mono",
+    "size": 16,
+    "spacing": "compact",
+    "accent": "custom",
+    "customAccent": "#b5acdc",
+    "outerColor": "#202036",
+    "pattern": "dots"
+  }
+}

@@ -1,0 +1,18 @@
+PASS v1.3 migration, exact progress, stable IDs, old storage and preferences preserved
+PASS branding, seven import formats, strict validation
+PASS four 500-question sets, multiple independent sessions per exam
+PASS 3 local profiles share content with isolated checkpoints, settings and exam-mode feedback
+PASS completed history and restarting creates a new session
+PASS wrong/guessed remediation and first-attempt history across batches
+PASS session rename, cancel and delete are scoped to active profile
+PASS shared rename and confirmed deletion across profiles
+PASS reload, shared IDs, personal profile, exam and backup export
+PASS full backup restoration, additive session restore without duplicate exam, invalid backup rejected
+PASS v2 backup imports into active profile without replacing sessions
+PASS storage failure preserves in-memory review and warns
+PASS stale tab cannot overwrite saved library
+PASS corrupt v3 library preserved for recovery
+PASS 3 themes × 5 viewports × 5 screens; bordered 44px answer targets
+PASS no uncaught JavaScript errors and original v1.3 unchanged
+
+Exit status: 0
