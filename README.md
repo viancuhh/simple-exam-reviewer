@@ -2,7 +2,7 @@
 
 *those who know...*
 
-A retro academic, mobile-friendly exam reviewer and study space for a small study group. Version 3.0 consolidates all accepted releases through RC2/3.3, plus the ranking refresh fix. No Spotify integration.
+A retro academic, mobile-friendly exam reviewer and study space for a small study group. Version 3.0 consolidates all accepted releases through RC2/3.3, plus the ranking refresh fix. 
 
 ## Features
 
